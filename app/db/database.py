@@ -17,7 +17,9 @@ CREATE TABLE IF NOT EXISTS post (
     content TEXT NOT NULL,
     created_at TEXT NOT NULL DEFAULT (datetime('now')),
     genres TEXT NOT NULL DEFAULT '',
-    movie_id INTEGER
+    movie_id INTEGER,
+    spam_status TEXT NOT NULL DEFAULT 'unchecked'
+        CHECK (spam_status IN ('ok', 'spam', 'unchecked'))
 );
 
 CREATE TABLE IF NOT EXISTS rating (
@@ -68,6 +70,10 @@ def init_db(path: Path | str | None = None) -> None:
             conn.execute("ALTER TABLE post ADD COLUMN genres TEXT NOT NULL DEFAULT ''")
         if "movie_id" not in columns:
             conn.execute("ALTER TABLE post ADD COLUMN movie_id INTEGER")
+        if "spam_status" not in columns:
+            conn.execute(
+                "ALTER TABLE post ADD COLUMN spam_status TEXT NOT NULL DEFAULT 'unchecked'"
+            )
         conn.execute(
             "CREATE UNIQUE INDEX IF NOT EXISTS post_movie_id ON post(movie_id)"
         )

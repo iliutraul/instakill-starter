@@ -83,3 +83,68 @@ Example: `GET /movies/search?q=space%20adventure&limit=5`
 ```
 
 Results contain no more than `limit` movies, ordered by descending cosine similarity. Equal scores are ordered by ascending `movie_id`. An empty movie collection returns an empty `results` list. Missing, empty, or whitespace-only queries and limits outside 1 through 20 return `422` with FastAPI's standard `detail` response shape.
+
+## `POST /funnyfy`
+
+Rewrites 1–500 characters through the local LLM. The model must use the
+`propose_rewrite(rewritten_text, style)` tool; this endpoint saves nothing.
+
+```json
+{"text":"The bus was late again"}
+```
+
+```json
+{
+  "original": "The bus was late again",
+  "rewritten": "The bus arrived on time, proving parallel universes exist",
+  "style": "absurd",
+  "model": "local-model-name"
+}
+```
+
+Invalid text returns `422`. An unreachable or timed-out LLM returns `503`.
+After one retry, a missing or invalid tool call returns `502`.
+
+## `POST /posts`
+
+Creates a post. The response includes `spam_status`, which is `ok`, `spam`, or
+`unchecked`.
+
+```json
+{"user_id": 1, "content": "Hello from InstaKill"}
+```
+
+If the active spam filter fails, the post is still created with
+`spam_status: "unchecked"`. Seeded posts are unchecked.
+
+## `PATCH /posts/{id}`
+
+Changes the content of a post and recalculates `spam_status` with the active
+filter. Returns `404` for an unknown post.
+
+```json
+{"content":"Updated content"}
+```
+
+## `POST /moderation/check`
+
+Runs both spam implementations without saving anything.
+
+```json
+{"text":"A suspicious promotional message"}
+```
+
+```json
+{
+  "classifier": {"verdict": "spam", "latency_ms": 42},
+  "llm": {
+    "verdict": "spam",
+    "latency_ms": 180,
+    "category": "promotion",
+    "reason": "Repeated commercial solicitation"
+  }
+}
+```
+
+Each filter has an independent result. If a filter fails, its `verdict` is
+`null`; the other filter still runs and is returned.
