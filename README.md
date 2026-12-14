@@ -35,6 +35,29 @@ curl "localhost:8000/feed?user_id=1&strategy=for_you&limit=10"
 pytest
 ```
 
+## Week 9 — local LLM and moderation
+
+Configure the local, OpenAI-compatible endpoint with environment variables:
+
+| Variable | Meaning | Default |
+|---|---|---|
+| `LLM_URL` | Full chat-completions URL | unset |
+| `LLM_MODEL` | Model name sent to the server | unset |
+| `LLM_TIMEOUT_SECONDS` | Request timeout | `30` |
+| `SPAM_FILTER` | Active post filter: `classifier`, `llm`, or `off` | `classifier` |
+
+Example for LM Studio or Ollama:
+
+```bash
+set LLM_URL=http://localhost:1234/v1/chat/completions
+set LLM_MODEL=local-model-name
+set LLM_TIMEOUT_SECONDS=30
+set SPAM_FILTER=classifier
+```
+
+No model files or hosted API keys are required for tests. Tests use fake LLM and
+classifier objects and do not download models.
+
 Seed and evaluate the temporal replay separately:
 
 ```bash
@@ -42,7 +65,7 @@ python scripts/seed_db.py
 python scripts/evaluate.py --db instakill.db --out reports/
 ```
 
-At application startup, `app.main` loads the CPU `all-MiniLM-L6-v2` encoder, reads posts through `SQLitePostRepository` and MovieLens data from `data/movielens/`, then builds both in-memory indices. The first startup downloads the pretrained model if it is not cached. The MovieLens files and their use terms/citation are in `data/movielens/README.txt`. A future post-creation operation should refresh the post index by calling `SearchService.build_index()` after the database write; no post-writing endpoint is included yet.
+At application startup, `app.main` loads the CPU `all-MiniLM-L6-v2` encoder, reads posts through `SQLitePostRepository` and MovieLens data from `data/movielens/`, then builds both in-memory indices. The first startup downloads the pretrained model if it is not cached. The MovieLens files and their use terms/citation are in `data/movielens/README.txt`. Post creation and editing update SQLite moderation status through `POST /posts` and `PATCH /posts/{id}`.
 
 ## Milestones (see masterplan.md for full details)
 

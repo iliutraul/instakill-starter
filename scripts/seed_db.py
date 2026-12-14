@@ -80,13 +80,14 @@ def seed(
         }
         connection.executemany(
             """
-            INSERT INTO post (user_id, content, created_at, genres, movie_id)
-            VALUES (?, ?, ?, ?, ?)
+            INSERT INTO post (user_id, content, created_at, genres, movie_id, spam_status)
+            VALUES (?, ?, ?, ?, ?, 'unchecked')
             ON CONFLICT(movie_id) DO UPDATE SET
                 user_id = excluded.user_id,
                 content = excluded.content,
                 created_at = excluded.created_at,
-                genres = excluded.genres
+                genres = excluded.genres,
+                spam_status = 'unchecked'
             """,
             [
                 (
